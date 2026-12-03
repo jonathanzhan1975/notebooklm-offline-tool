@@ -1,7 +1,7 @@
 # 03. 测试方案与测试结果报告（Test Plan & Test Report）
 
-**文档版本**：v1.1（Code Review 修复后全量复测）  
-**测试对象**：[notebooklm_win_bulk_download.py](../notebooklm_win_bulk_download.py)、[一键运行_Windows.bat](../一键运行_Windows.bat)  
+**文档版本**：v2.0（AST 无损解析、原位离线组件与纯离线重建复测）  
+**测试对象**：[notebooklm_win_bulk_download.py](../notebooklm_win_bulk_download.py)、[Start_NotebookLM.bat](../Start_NotebookLM.bat)、[一键运行_Windows.bat](../一键运行_Windows.bat)  
 **自动化测试脚本**：[tests/test_bulk_downloader.py](../tests/test_bulk_downloader.py)
 
 ---
@@ -20,9 +20,10 @@
 ## 2. 测试环境说明（实测范围与边界声明）
 
 - **已执行自动化测试环境**：
-  - 本次验证在 macOS Python 3.9 沙盒环境完成，通过将完全一致的脚本副本与 `tests/test_bulk_downloader.py` 置于隔离校验目录执行静态检查及模拟客户端测试（不连接真实 Google NotebookLM 服务端，未安装真实 `python-docx` / `notebooklm-py` 外网调用）。
-- **待用户实机执行环境（Windows Live UAT）**：
-  - 真实 Windows 10/11 环境下 `.bat` 依赖安装、Playwright / Edge / Chrome Google 登录、外网大文件下载、真实 `python-docx` Word 渲染及 Google Drive 同步需在目标 Windows 电脑上执行验收。
+  - `v1.1.0` 基线曾在 macOS Python 3.9 沙盒环境完成 16 项测试验证（`Ran 16 tests in 2.926s — OK`）。
+  - `v2.0.0` 当前版本已在 **Windows Python 3.12** 本机环境完成全量语法编译、`--help` 参数核查与 **20 项 `unittest` 自动化测试**（涵盖模拟异步流水线、交互式报告 AST 解析、MathML/OOXML 数学渲染、导图迁移、嵌套闪卡 CSV 导出与 `--rebuild-offline` 离线重建幂等性验证），同时在本地已下载笔记本目录实测完成了 `--rebuild-offline` 离线重建与产物核查。
+- **待持续实机验证环境（Windows Live UAT）**：
+  - 真实 Google 账号全量在线下载及 Google Drive 桌面版跨设备同步需结合具体网络与账号登录态持续验收。
 
 ---
 
@@ -35,10 +36,10 @@
 | **ST-01** | Python 语法编译检查 | `python3 -m py_compile notebooklm_win_bulk_download.py` | 退出码 `0`，无语法/缩进错误 | **PASS**（退出码 `0`） |
 | **ST-02** | CLI `--help` 帮助输出 | `python3 notebooklm_win_bulk_download.py --help` | 正常打印全部参数说明（含 `--rewrite-links`、`--no-rewrite-links`、`--offline-html`、`--no-offline-html`），退出码 `0` | **PASS**（退出码 `0`） |
 
-### 3.2 `unittest` 自动化测试套件结果（16 个测试方法覆盖 TC-01 ~ TC-18）
+### 3.2 `unittest` 自动化测试套件结果（20 个测试方法覆盖 TC-01 ~ TC-22）
 
-执行命令：`python3 -m unittest discover -s <tests_dir> -v`  
-实际运行汇总：**`Ran 16 tests in 2.926s — OK`**（0 failed, 0 errors）
+执行命令：`python -m unittest discover -s tests -v`  
+实际运行汇总（Windows Python 3.12）：**`Ran 20 tests — OK`**（0 failed, 0 errors）
 
 | 用例编号 | 测试方法 / 模块 | 测试输入与场景 | 预期结果 | 实测结果 |
 | :--- | :--- | :--- | :--- | :--- |
@@ -60,8 +61,12 @@
 | **TC-16** | `test_tc16_rule_c_word_boundary_guard` | 英文短词 `"Test"`、`"Overview"` 对 `"Overviews"`，以及中文 `"高频考点闪卡"` | 短英文不误命中（`Test` 拒绝、复数 `Overviews` 拒绝、完整词 `Overview` 命中），中文精确命中 | **PASS** |
 | **TC-17** | `test_tc17_atomic_part_download_and_cleanup` | 正常下载 vs 中途抛异常中断 | 成功时从 `.part` 原子替换且无残留 `.part`；失败时清理 `.part` 且目标文件不存在 | **PASS** |
 | **TC-18** | `test_tc18_retry_async_and_open_client_variants` | 瞬时异常重连、永久异常耗尽、同步/异步 `from_storage` | 瞬时故障第 2 次成功；耗尽后抛原异常；同步与异步 `from_storage` 均正常返回 | **PASS** |
+| **TC-19** | `test_tc19_interactive_ast_preserves_short_math_lists_and_inline_embeds` | `type=11` 报告 AST 含短数字、行内/块级公式、嵌套列表、引用、分割线、`node[12]` 嵌卡与 `doc[3]`/`Prompt` 噪声 | 完整保留短数字/公式与多级列表，原位保留 `<!-- NLM_EMBED:... -->` 顺序，零 UUID/Prompt 泄漏 | **PASS** |
+| **TC-20** | `test_tc20_latex_to_mathml_and_docx_math` | LaTeX 转 MathML（含 `\frac`、`\dot`、`\times`、`\ge`）及 Word OOXML `<m:oMath>` 转换 | 输出无 CDN `<math>` 标签；`.docx` XML 含 `oMath` 节点 | **PASS** |
+| **TC-21** | `test_tc21_type4_variant4_mindmap_and_flashcards_nested_csv` | `type=4, variant=4` 思维导图 `data-app-data` 提取与嵌套 `flashcardContentBlock` 闪卡 JSON | 正确归一化为 `mindmap` 并导出缩进 Markdown；闪卡 CSV 含 `utf-8-sig` BOM 与正确问答列 | **PASS** |
+| **TC-22** | `test_tc22_inplace_embed_no_online_links_and_offline_rebuild` | `--rebuild-offline` 离线重建含交互报文、`11_Unknown_Extra` 导图、`status=5` 建议卡片、测验与图解 | 自动迁移导图至 `07_MindMaps/`，生成 `.md`/`.html` 与交互组件，消除线上链接且二次重跑完全幂等 | **PASS** |
 
-*(注：在 Windows 本机安装依赖后，可直接在该目录运行 `python -m unittest discover -s tests -v` 复测上述全部 16 项用例。)*
+*(注：在 Windows 本机安装依赖后，可直接在该目录运行 `python -m unittest discover -s tests -v` 复测上述全部 20 项用例。)*
 
 ---
 
@@ -95,11 +100,18 @@
 | **DEF-09** | Code Review (P2) | 规则 C 子串匹配对英文短词易误命中 | 新增 `title_mentioned_in_text()`，英文要求长度 `>=6` 且词边界匹配 | **TC-16 通过** |
 | **DEF-10** | Code Review (P2) | Word 正文行内图片语法会残留 `!` 字符 | `append_inline_markdown_runs()` 增加 `![alt](url)` 解析为 `[图片: alt]` 超链接 | **TC-10 通过** |
 | **DEF-11** | Code Review (P2) | 单篇 HTML 使用 `preload="metadata"` 导致多视频报告打开 IO 卡顿 | 统一改为 `preload="none"` | **TC-13 通过** |
+| **DEF-12** | 实机运行排查 | 原 `.bat` 使用 LF 换行符导致 Windows `cmd.exe` 启动闪退 | 转为 CRLF 换行并提供 `Start_NotebookLM.bat`（v1.1.1） | 已验证（v1.1.1） |
+| **DEF-13** | 实机产物核查 | `type=11` 交互式报告启发式提取丢失短数字/公式/缩进，且泄漏 `doc[3]` UUID 与 Prompt | 改用 `parse_interactive_report_ast()` 无损解析 `doc[34][0][0][0]` 并留存 `interactive_raw` | **TC-19 通过** |
+| **DEF-14** | 实机产物核查 | 报告内嵌卡片链接指向 `notebooklm.google.com/artifact/` 或堆积在文末，`status=5` 建议卡片缺失标题 | 原位保留 `node[12]` 占位并在原位本地化替换，结合 `gArtLc("")` 拉取建议标题至 `artifacts_suggested_raw.json` | **TC-22 通过** |
+| **DEF-15** | 实机产物核查 | `type=4, variant=4` 交互式思维导图误落入 `11_Unknown_Extra/` | 从 `data-app-data` 提取树结构并自动迁移至 `07_MindMaps/`（`.json`/`.md`/`.html`） | **TC-21 / TC-22 通过** |
+| **DEF-16** | 实机产物核查 | 闪卡 JSON 为嵌套 `flashcardContentBlock` 结构时导出 CSV 为空 | `extract_flashcard_pairs()` 兼容嵌套块提取文本并输出 `utf-8-sig` CSV | **TC-21 通过** |
+| **DEF-17** | 实机批量下载 | 2026-01~02 旧幻灯片服务端 `raw_row[16]` 仅有 PDF 无 PPTX 源，缺失地址触发无效退避重试 | 新增 `is_non_retryable_error()` 与 `load_cached_not_available()` 快速跳过并缓存不可用项 | 已修复并在实机下载/离线重建验证 |
 
 ---
 
 ## 6. 已知限制与风险提示
 
 1. **正文链接匹配边界**：如果原 Report 里既没有嵌入带资产 ID 的 URL，也没有使用完整资产名称（例如只写了“见上面那个视频”），规则无法仅凭代词精准匹配，但所有媒体文件依然会完整保存在分类子目录与 `00_离线浏览总入口.html` 中可供检索。
-2. **Word 对内嵌 MP4 播放的限制**：`.docx` 格式规范本身不支持直接内嵌通用离线 MP4 播放器，因此 `.docx` 采用本地相对路径超链接（`Ctrl+单击` 调用系统播放器打开），而需要直接内嵌播放视频/音频请打开同步生成的同名 **`.html` 离线网页版**。
-3. **Google 限流与 Cookie 过期**：一次性下载上千个文件（尤其视频）时建议保持默认 `--concurrency 3` 或调低至 `2`；若中途 Cookie 失效导致批量报错，重新登录后直接重跑即可从断点恢复。
+2. **旧版幻灯片服务端格式限制**：实测 2026-01~02 期间生成的 29 份旧幻灯片在服务端 `raw_row[16]` 中仅提供 PDF 导出链接、无 PPTX 源，工具会自动跳过 PPTX 无效重试并完整保留 PDF 版本。
+3. **Word 对内嵌 MP4 播放的限制**：`.docx` 格式规范本身不支持直接内嵌通用离线 MP4 播放器，因此 `.docx` 采用本地相对路径超链接（`Ctrl+单击` 调用系统播放器打开），而需要直接内嵌播放视频/音频请打开同步生成的同名 **`.html` 离线网页版**。
+4. **Google 限流与 Cookie 过期**：一次性下载上千个文件（尤其视频）时建议保持默认 `--concurrency 3` 或调低至 `2`；若中途 Cookie 失效导致批量报错，重新登录后直接重跑即可从断点恢复。

@@ -51,7 +51,7 @@
 2. 安装后重开命令行窗口，执行 `python --version`，能显示版本号即可。
 
 ### 3. 一键安装依赖
-双击文件夹里的 **`一键运行_Windows.bat`**，选择 **`[1] 安装 / 更新运行依赖`**，等待自动完成即可。
+双击文件夹里的 **`Start_NotebookLM.bat`**（或同内容的 `一键运行_Windows.bat`），选择 **`[1] 安装 / 更新运行依赖`**，等待自动完成即可。
 
 *(如果想在 PowerShell 里手动安装，执行下面两行)*：
 ```powershell
@@ -65,11 +65,11 @@ playwright install chromium
 
 ### 1. 代理设置（如果你需要代理访问 Google）
 - **方法 A（推荐）**：开启代理软件（如 Clash / v2rayN）的 **TUN 模式**。
-- **方法 B**：在 `一键运行_Windows.bat` 菜单中选择 **`[7] 设置/清除 HTTP 代理端口`**，输入本地端口（例如 `http://127.0.0.1:7890`）。
+- **方法 B**：在 `Start_NotebookLM.bat` 菜单中选择 **`[7] 设置/清除 HTTP 代理端口`**，输入本地端口（例如 `http://127.0.0.1:7890`）。
 - **方法 C（PowerShell 手动命令）**：直接加参数 `--proxy http://127.0.0.1:7890`。
 
 ### 2. 登录 Google 账号（只需登录一次）
-在 `一键运行_Windows.bat` 菜单选 **`[2] 登录 Google 账号`**（或命令行执行）：
+在 `Start_NotebookLM.bat` 菜单选 **`[2] 登录 Google 账号`**（或命令行执行）：
 - **方式 1（通用推荐）**：`python -m notebooklm login` —— 弹出内置浏览器登录 Google 账号，直到看到 NotebookLM 首页后按终端提示继续。
 - **方式 2（Edge 登录）**：`python -m notebooklm login --browser msedge`
 - **方式 3（复用本机 Chrome 已登录态）**：`python -m notebooklm login --browser-cookies chrome`
@@ -120,6 +120,7 @@ python notebooklm_win_bulk_download.py --notebook 你的笔记本ID --output D:\
 | 带代理下载全部笔记本 | `python notebooklm_win_bulk_download.py --all --proxy http://127.0.0.1:7890 --output D:\NotebookLM_Backup` |
 | 调低并发防止触发 Google 限流 | `python notebooklm_win_bulk_download.py --concurrency 2` |
 | 强制重新覆盖下载并重建所有离线文件 | `python notebooklm_win_bulk_download.py --force` |
+| 仅离线重建报告 / Word / HTML / 思维导图（无需联网） | `python notebooklm_win_bulk_download.py --rebuild-offline --output D:\NotebookLM_Backup` |
 
 ---
 

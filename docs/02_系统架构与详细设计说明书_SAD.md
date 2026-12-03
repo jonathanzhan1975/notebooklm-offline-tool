@@ -1,7 +1,7 @@
 # 02. 系统架构与详细设计说明书（SAD）
 
-**文档版本**：v1.0  
-**对应实现**：[notebooklm_win_bulk_download.py](../notebooklm_win_bulk_download.py)、[一键运行_Windows.bat](../一键运行_Windows.bat)
+**文档版本**：v2.0  
+**对应实现**：[notebooklm_win_bulk_download.py](../notebooklm_win_bulk_download.py)、[Start_NotebookLM.bat](../Start_NotebookLM.bat)、[一键运行_Windows.bat](../一键运行_Windows.bat)
 
 ---
 
@@ -103,6 +103,13 @@ flowchart LR
    - `write_audit_outputs()`：输出 `00_下载结果报告.csv`（`utf-8-sig`）、`00_总目录清单.md` 与 `99_Raw_Metadata/download_manifest.json`。
    - `一键运行_Windows.bat`：提供菜单式无命令行门槛交互界面。
 
+7. **v2.0 交互式解析与全离线重建扩展**
+   - **交互式报告 AST 无损解析**（`parse_interactive_report_ast()`、`extract_interactive_report_content()`、`download_report_smart()`）：直接解析 `type=11` 报告 `doc[34][0][0][0]` AST，保留短数字、LaTeX 公式、多级列表与 `node[12]` 原位嵌卡占位符（`<!-- NLM_EMBED:... -->`），并将原始报文存入 `99_Raw_Metadata/interactive_raw/`。
+   - **建议卡片元数据补充**：通过 `gArtLc("")` 拉取 `status=5` 建议资产标题到 `99_Raw_Metadata/artifacts_suggested_raw.json`，使未生成的建议卡片也可在报告原位展示可读标题与状态说明，消除 `notebooklm.google.com/artifact/` 线上链接。
+   - **`type=4, variant=4` 思维导图提取与迁移**：通过 `extract_mindmap_tree_from_v9rmvd()` 从 `data-app-data` 提取导图树结构，自动将历史落入 `11_Unknown_Extra/` 的导图迁移至 `07_MindMaps/`，生成 `.json` / `.md` / 交互折叠 `.html`。
+   - **离线数学与原位交互渲染**：HTML 通过 `latex_to_mathml()` 输出原生 MathML（零 CDN）并内嵌交互测验、翻面闪卡、折叠导图与 PDF 预览卡片；Word（`.docx`）通过 `append_docx_math()` 输出原生 OOXML `<m:oMath>` 公式，配合 `_add_docx_inline_embed_card()` 实现原位插图与提示卡片。
+   - **纯离线重建模式**（`--rebuild-offline` / `rebuild_notebook_offline()` / `discover_local_notebook_dirs()`）：无需联网即可基于本地原始报文、导图数据与资产目录全量重生成 `.md` / `.docx` / `.html` 与 `00_离线浏览总入口.html`，并保留幂等性；同时通过 `is_non_retryable_error()` 与 `load_cached_not_available()` 快速跳过服务端仅提供 PDF 的旧版幻灯片 PPTX 请求。
+
 ---
 
 ## 4. 工程目录与输出目录结构
@@ -110,10 +117,12 @@ flowchart LR
 ### 4.1 软件工程目录结构
 
 ```text
-NotebookLM_Windows_Bulk_Downloader/
+notebooklm-windows-bulk-downloader/
 ├── README.md                                  # 项目总览与索引
+├── CHANGELOG.md                               # 版本变更记录（v1.1.0 ~ v2.0.0）
 ├── Windows完整使用方案.md                        # 用户操作与 Google Drive 同步指南
-├── 一键运行_Windows.bat                          # Windows 批处理交互启动器
+├── Start_NotebookLM.bat                       # Windows 批处理交互启动器（CRLF，含 [10] 离线重建）
+├── 一键运行_Windows.bat                          # 同上（中文别名启动器，CRLF）
 ├── notebooklm_win_bulk_download.py            # 主程序源码
 ├── requirements.txt                           # Python 依赖清单
 ├── docs/                                      # 软件工程标准文档

@@ -2,6 +2,36 @@
 
 All notable changes to `notebooklm-windows-bulk-downloader` are documented in this file.
 
+## [2.0.0] - 2026-12-03
+
+### Added
+- **`type=11` 交互式报告富文本 AST 无损解析**（`parse_interactive_report_ast`、`extract_interactive_report_content`、`download_report_smart`）：
+  - 直接解析 `doc[34][0][0][0]` 富文本 AST，完整保留短数字、行内/块级 LaTeX 公式、多级有序/无序列表、引用块与分割线，不再泄漏 `doc[3]` 来源 UUID 或用户 Prompt 原文。
+  - 将原始交互报文持久保存至 `99_Raw_Metadata/interactive_raw/`，供纯离线重建重复解析。
+- **原位内嵌卡片与建议资产标题拉取**（彻底消除 `notebooklm.google.com/artifact/` 线上链接）：
+  - 原位保留 `node[12]` 嵌入卡片占位符（`<!-- NLM_EMBED:... -->`），在 `rewrite_markdown_links_to_local()` 中于原位替换为本地相对路径，不再堆积在文末。
+  - 通过 `gArtLc("")` 拉取 `status=5` 未生成建议卡片标题至 `99_Raw_Metadata/artifacts_suggested_raw.json`，用于建议类内嵌占位符的本地提示展示。
+- **`type=4, variant=4` 交互式思维导图识别、迁移与多格式生成**：
+  - 从 `data-app-data` 属性提取思维导图树结构（`extract_mindmap_tree_from_v9rmvd`），自动将旧版落入 `11_Unknown_Extra/` 的导图迁移至 `07_MindMaps/`，并同步生成 `.json`、`.md` 与可折叠交互式 `.html`（`render_mindmap_tree_html`、`generate_mindmap_offline_html`）。
+- **离线 HTML 原生数学公式与原位交互组件**：
+  - 新增零 CDN 依赖的 `latex_to_mathml()` 转换器，在离线 `.html` 中原生渲染 MathML 数学公式。
+  - 报告离线 HTML 支持原位交互式测验（`render_quiz_widget_html`）、翻面闪卡（`render_flashcards_widget_html`）、折叠思维导图与 PDF 预览卡片，并同步生成独立测验/闪卡离线 HTML。
+- **Word（`.docx`）公式、缩进与原位卡片增强**：
+  - 新增原生 OOXML `<m:oMath>` 公式渲染（`append_docx_math`）、多级列表缩进与原位插图/信息提示卡片（`_add_docx_inline_embed_card`）。
+- **纯离线重建模式（`--rebuild-offline`）**：
+  - 新增 `--rebuild-offline` 参数（`rebuild_notebook_offline()`、`discover_local_notebook_dirs()`）及 `Start_NotebookLM.bat` / `一键运行_Windows.bat` 菜单项 `[10]`，无需联网或登录即可基于本地元数据与原始报文重建全套 Markdown / Word / HTML / 思维导图与总入口。
+- **扩展自动化测试覆盖**：`tests/test_bulk_downloader.py` 由 16 项扩充至 20 项测试（新增 `TC-19 ~ TC-22`）。
+
+### Changed
+- **非可重试错误快速跳过与本地缓存**（`is_non_retryable_error`、`load_cached_not_available`）：针对服务端 `raw_row[16]` 仅提供 PDF 而无 PPTX 源的旧版幻灯片，跳过无意义的指数退避重试并记录缓存，避免批量刷错与耗时浪费。
+
+### Fixed
+- **闪卡嵌套 JSON 结构 CSV 导出修复**（`_extract_flashcard_text`、`extract_flashcard_pairs`）：兼容 `flashcardContentBlock` 嵌套块结构，修复此前闪卡 CSV 导出空白或字段缺失问题。
+
+### Verification
+- Windows Python 3.12 全量单元测试 `python -m unittest discover -s tests -v` **20/20 通过**。
+- 已对本地实测笔记本完成 `--rebuild-offline` 离线重建与产物核查（另确认 29 份 2026-01~02 旧幻灯片服务端 `raw_row[16]` 仅提供 PDF、无 PPTX 源）。
+
 ## [1.1.1] - 2026-12-03
 
 ### Fixed

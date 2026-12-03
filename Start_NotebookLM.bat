@@ -43,6 +43,7 @@ echo   [6] 批量下载全部笔记本 + 自动离线化链接/HTML/Word (--all)
 echo   [7] 设置/清除 HTTP 代理端口 (如 127.0.0.1:7890)
 echo   [8] 修改本地保存目录
 echo   [9] 打开本地下载输出目录 (Windows 资源管理器)
+echo   [10] 仅离线重建报告/Word/HTML（无需联网，修复排版与内嵌卡片）
 echo   [0] 退出
 echo ============================================================================
 set /p CHOICE="请输入选项编号并回车: "
@@ -56,6 +57,7 @@ if "%CHOICE%"=="6" goto DOWNLOAD_ALL
 if "%CHOICE%"=="7" goto SET_PROXY
 if "%CHOICE%"=="8" goto SET_DIR
 if "%CHOICE%"=="9" goto OPEN_DIR
+if "%CHOICE%"=="10" goto REBUILD_OFFLINE
 if "%CHOICE%"=="0" exit /b 0
 goto MENU
 
@@ -174,4 +176,11 @@ goto MENU
 :OPEN_DIR
 if not exist "%OUT_DIR%" mkdir "%OUT_DIR%"
 explorer "%OUT_DIR%"
+goto MENU
+
+:REBUILD_OFFLINE
+echo.
+%PY_CMD% notebooklm_win_bulk_download.py --rebuild-offline --output "%OUT_DIR%"
+echo.
+pause
 goto MENU
