@@ -1,0 +1,11 @@
+NotebookLM_Downloads/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.part
+*.log
+.env
+storage_state.json
+.DS_Store
+Thumbs.db
+__MACOSX/
