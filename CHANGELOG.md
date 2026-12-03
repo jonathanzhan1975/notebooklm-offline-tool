@@ -2,6 +2,12 @@
 
 All notable changes to `notebooklm-windows-bulk-downloader` are documented in this file.
 
+## [1.1.1] - 2026-12-03
+
+### Fixed
+- **修复 Windows 批处理启动闪退**：原 `一键运行_Windows.bat` 使用 Unix `LF` 换行符，导致 Windows `cmd.exe` 解析批处理时将中文菜单文本误判为命令而瞬间崩溃退出。
+- 将 `一键运行_Windows.bat` 统一转换为 Windows `CRLF`（`\r\n`）换行格式，并新增英文命名的 `Start_NotebookLM.bat`（同样采用 `CRLF` 换行）作为主启动器。
+
 ## [1.1.0] - 2026-12-03
 
 ### Added
