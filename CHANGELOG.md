@@ -1,6 +1,14 @@
 # Changelog
 
-All notable changes to `notebooklm-windows-bulk-downloader` are documented in this file.
+All notable changes to `notebooklm-offline-tool` (NotebookLM离线工具) are documented in this file.
+
+## [2.0.1] - 2026-12-06
+
+### Added
+- Public open-source release as **NotebookLM Offline Tool (NotebookLM离线工具)** (`jonathanzhan1975/notebooklm-offline-tool`).
+- Complete step-by-step bilingual documentation: English [`README.md`](./README.md) and Simplified Chinese [`README_CN.md`](./README_CN.md).
+- MIT [`LICENSE`](./LICENSE).
+- `.gitattributes` (`*.bat -text`) with CRLF line-ending bytes preserved inside Git so GitHub ZIP downloads launch cleanly on Windows without `cmd.exe` crashes.
 
 ## [2.0.0] - 2026-12-03
 
